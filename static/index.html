@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayQuery — Pay-per-Query Database</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #000000;
+            --bg-secondary: #0a0a0f;
+            --bg-card: linear-gradient(135deg, #12121a 0%, #0a0a0f 100%);
+            --border: #1a1a2e;
+            --border-hover: #2a2a4e;
+            --text-primary: #ffffff;
+            --text-secondary: #888899;
+            --text-muted: #555566;
+            --accent-blue: #00D4FF;
+            --accent-purple: #7B2FFF;
+            --accent-green: #00FF88;
+            --accent-yellow: #FFD700;
+            --accent-red: #FF4757;
+            --gradient-primary: linear-gradient(135deg, #7B2FFF 0%, #00D4FF 100%);
+            --gradient-card: linear-gradient(135deg, rgba(123, 47, 255, 0.1) 0%, rgba(0, 212, 255, 0.05) 100%);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Animated background */
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(123, 47, 255, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(123, 47, 255, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+        
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            padding-top: 40px;
+        }
+        
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        
+        .logo-icon {
+            width: 56px;
+            height: 56px;
+            background: var(--gradient-primary);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 8px 32px rgba(123, 47, 255, 0.4);
+        }
+        
+        h1 {
+            font-size: 56px;
+            font-weight: 800;
+            letter-spacing: -2px;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .tagline {
+            font-size: 22px;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            font-weight: 400;
+        }
+        
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+        }
+        
+        .hero-stat {
+            text-align: center;
+        }
+        
+        .hero-stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .hero-stat-label {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        
+        /* Datasets */
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 24px;
+        }
+        
+        .datasets-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 48px;
+        }
+        
+        @media (max-width: 768px) {
+            .datasets-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .dataset-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .dataset-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .dataset-card:hover {
+            border-color: var(--border-hover);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        
+        .dataset-card:hover::before {
+            opacity: 1;
+        }
+        
+        .dataset-card.active {
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 40px rgba(123, 47, 255, 0.2);
+        }
+        
+        .dataset-card.active::before {
+            opacity: 1;
+        }
+        
+        .dataset-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .dataset-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .dataset-icon.polymarket { background: rgba(255, 107, 107, 0.15); }
+        .dataset-icon.whales { background: rgba(0, 212, 255, 0.15); }
+        .dataset-icon.insider { background: rgba(0, 255, 136, 0.15); }
+        
+        .dataset-name {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .dataset-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+        
+        .dataset-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .dataset-rows {
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .dataset-rows::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--accent-green);
+            border-radius: 50%;
+        }
+        
+        .dataset-price {
+            font-size: 13px;
+            color: var(--accent-blue);
+            font-weight: 500;
+        }
+        
+        /* Query Section */
+        .query-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 32px;
+            margin-bottom: 32px;
+        }
+        
+        .query-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .query-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .query-examples {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .example-btn {
+            padding: 6px 12px;
+            background: rgba(123, 47, 255, 0.1);
+            border: 1px solid rgba(123, 47, 255, 0.2);
+            border-radius: 8px;
+            color: var(--accent-purple);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .example-btn:hover {
+            background: rgba(123, 47, 255, 0.2);
+            border-color: var(--accent-purple);
+        }
+        
+        .sql-editor {
+            position: relative;
+            margin-bottom: 24px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 140px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 0.2s ease;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 3px rgba(123, 47, 255, 0.1);
+        }
+        
+        textarea::placeholder {
+            color: var(--text-muted);
+        }
+        
+        .button-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 16px 32px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: none;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .btn-primary {
+            background: var(--gradient-primary);
+            color: white;
+            box-shadow: 0 4px 16px rgba(123, 47, 255, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(123, 47, 255, 0.4);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+        }
+        
+        .btn-402 {
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            color: var(--accent-yellow);
+        }
+        
+        .btn-402:hover {
+            background: rgba(255, 215, 0, 0.2);
+            border-color: var(--accent-yellow);
+        }
+        
+        /* Results Section */
+        .results-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            overflow: hidden;
+        }
+        
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 32px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .results-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .results-meta {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        
+        .meta-label {
+            color: var(--text-muted);
+        }
+        
+        .meta-value {
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .meta-value.status-402 {
+            color: var(--accent-yellow);
+        }
+        
+        .meta-value.status-200 {
+            color: var(--accent-green);
+        }
+        
+        .meta-value.cost {
+            color: var(--accent-blue);
+        }
+        
+        .payment-banner {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1) 0%, rgba(255, 215, 0, 0.05) 100%);
+            border-bottom: 1px solid rgba(255, 215, 0, 0.2);
+            padding: 20px 32px;
+            display: none;
+        }
+        
+        .payment-banner.show {
+            display: block;
+        }
+        
+        .payment-content {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .payment-icon {
+            font-size: 24px;
+        }
+        
+        .payment-text h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--accent-yellow);
+            margin-bottom: 4px;
+        }
+        
+        .payment-text p {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .payment-text code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: var(--accent-blue);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+        
+        .results-body {
+            padding: 24px 32px;
+        }
+        
+        pre {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 24px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #a0a0b0;
+            max-height: 400px;
+        }
+        
+        pre .key { color: var(--accent-purple); }
+        pre .string { color: var(--accent-green); }
+        pre .number { color: var(--accent-blue); }
+        pre .null { color: var(--text-muted); }
+        
+        /* How it works */
+        .how-it-works {
+            margin-top: 64px;
+            text-align: center;
+        }
+        
+        .how-it-works h2 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 48px;
+        }
+        
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+        }
+        
+        @media (max-width: 768px) {
+            .steps {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        .step {
+            padding: 32px 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            text-align: center;
+        }
+        
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            margin: 0 auto 16px;
+        }
+        
+        .step-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .step-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 80px;
+            padding: 32px 0;
+            border-top: 1px solid var(--border);
+        }
+        
+        .footer-logo {
+            font-size: 24px;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 16px;
+        }
+        
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin-bottom: 16px;
+        }
+        
+        .footer-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.2s ease;
+        }
+        
+        .footer-links a:hover {
+            color: var(--accent-blue);
+        }
+        
+        .footer-meta {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .loading {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+        /* Syntax highlighting for JSON */
+        .json-key { color: #7B2FFF; }
+        .json-string { color: #00FF88; }
+        .json-number { color: #00D4FF; }
+        .json-boolean { color: #FFD700; }
+        .json-null { color: #888899; }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">⚡</div>
+                <h1>PayQuery</h1>
+            </div>
+            <p class="tagline">Pay-per-query database. No API key, no account — just x402.</p>
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <div class="hero-stat-value">$0.01</div>
+                    <div class="hero-stat-label">per query</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-stat-value" id="total-rows">35</div>
+                    <div class="hero-stat-label">data points</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-stat-value">3</div>
+                    <div class="hero-stat-label">datasets</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-stat-value">Base</div>
+                    <div class="hero-stat-label">USDC payments</div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="section-title">Available Datasets</div>
+        <div class="datasets-grid">
+            <div class="dataset-card active" data-table="polymarket" onclick="selectDataset(this)">
+                <div class="dataset-header">
+                    <div class="dataset-icon polymarket">📊</div>
+                    <div class="dataset-name">Prediction Markets</div>
+                </div>
+                <div class="dataset-desc">Live odds from Polymarket — politics, crypto, sports, tech. Query probabilities and trading volumes.</div>
+                <div class="dataset-meta">
+                    <div class="dataset-rows"><span id="rows-polymarket">15</span> markets</div>
+                    <div class="dataset-price">$0.01/query</div>
+                </div>
+            </div>
+            <div class="dataset-card" data-table="crypto_whales" onclick="selectDataset(this)">
+                <div class="dataset-header">
+                    <div class="dataset-icon whales">🐋</div>
+                    <div class="dataset-name">Crypto Whales</div>
+                </div>
+                <div class="dataset-desc">Large wallet holders across Ethereum, Solana, Base, and more. Track the biggest players in DeFi.</div>
+                <div class="dataset-meta">
+                    <div class="dataset-rows"><span id="rows-crypto_whales">10</span> wallets</div>
+                    <div class="dataset-price">$0.01/query</div>
+                </div>
+            </div>
+            <div class="dataset-card" data-table="sec_insider" onclick="selectDataset(this)">
+                <div class="dataset-header">
+                    <div class="dataset-icon insider">📈</div>
+                    <div class="dataset-name">SEC Insider Trades</div>
+                </div>
+                <div class="dataset-desc">Form 4 filings from executives at NVDA, TSLA, AAPL, and more. See what insiders are buying and selling.</div>
+                <div class="dataset-meta">
+                    <div class="dataset-rows"><span id="rows-sec_insider">10</span> trades</div>
+                    <div class="dataset-price">$0.01/query</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="query-section">
+            <div class="query-header">
+                <div class="query-title">SQL Query</div>
+                <div class="query-examples">
+                    <button class="example-btn" onclick="loadExample('politics')">Politics</button>
+                    <button class="example-btn" onclick="loadExample('crypto')">Crypto</button>
+                    <button class="example-btn" onclick="loadExample('whales')">Whales</button>
+                    <button class="example-btn" onclick="loadExample('insider')">Insider</button>
+                </div>
+            </div>
+            <div class="sql-editor">
+                <textarea id="sql-input" placeholder="SELECT * FROM polymarket WHERE category = 'politics' LIMIT 10">SELECT question, yes_price, volume FROM polymarket ORDER BY volume DESC LIMIT 5</textarea>
+            </div>
+            <div class="button-row">
+                <button class="btn-primary" onclick="runQuery(true)">⚡ Run Query</button>
+                <button class="btn-402" onclick="runQuery(false)">🔒 Test 402 Response</button>
+                <button class="btn-secondary" onclick="clearResults()">Clear</button>
+            </div>
+        </div>
+        
+        <div class="results-section">
+            <div class="results-header">
+                <div class="results-title">Results</div>
+                <div class="results-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">Status:</span>
+                        <span class="meta-value" id="status-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Rows:</span>
+                        <span class="meta-value" id="rows-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Cost:</span>
+                        <span class="meta-value cost" id="cost-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Time:</span>
+                        <span class="meta-value" id="time-value">—</span>
+                    </div>
+                </div>
+            </div>
+            <div class="payment-banner" id="payment-banner">
+                <div class="payment-content">
+                    <div class="payment-icon">⚠️</div>
+                    <div class="payment-text">
+                        <h3>402 Payment Required</h3>
+                        <p>Pay <code id="pay-amount">$0.01</code> USDC to <code id="pay-address">0xDf63...91a3</code> on <code>Base</code> to execute this query.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="results-body">
+                <pre id="results-output">// Run a query to see results
+// 
+// Example:
+// SELECT question, yes_price 
+// FROM polymarket 
+// WHERE category = 'politics'
+// ORDER BY volume DESC 
+// LIMIT 5</pre>
+            </div>
+        </div>
+        
+        <div class="how-it-works">
+            <h2>How It Works</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-title">Send Query</div>
+                    <div class="step-desc">POST your SQL query to /query endpoint</div>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-title">Get 402</div>
+                    <div class="step-desc">Server returns payment instructions</div>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-title">Pay x402</div>
+                    <div class="step-desc">Send $0.01 USDC via x402 protocol</div>
+                </div>
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-title">Get Data</div>
+                    <div class="step-desc">Query executes, results returned</div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <div class="footer-logo">PayQuery</div>
+            <div class="footer-links">
+                <a href="/api">API Docs</a>
+                <a href="/schema">Schema</a>
+                <a href="https://x402.org" target="_blank">x402 Protocol</a>
+                <a href="https://github.com" target="_blank">GitHub</a>
+            </div>
+            <div class="footer-meta">
+                Built for <a href="https://hackathon.openwallet.sh" target="_blank" style="color: var(--accent-blue);">OWS Hackathon 2026</a> • Track 03: Pay-Per-Call APIs
+            </div>
+        </footer>
+    </div>
+    
+    <script>
+        const API = '';
+        let selectedDataset = 'polymarket';
+        
+        const examples = {
+            polymarket: "SELECT question, yes_price, volume FROM polymarket ORDER BY volume DESC LIMIT 5",
+            crypto_whales: "SELECT address, chain, token, balance_usd FROM crypto_whales ORDER BY balance_usd DESC LIMIT 5",
+            sec_insider: "SELECT ticker, insider_name, transaction_type, total_value FROM sec_insider ORDER BY total_value DESC LIMIT 5",
+            politics: "SELECT question, yes_price, volume FROM polymarket WHERE category = 'politics' ORDER BY volume DESC",
+            crypto: "SELECT question, yes_price, volume FROM polymarket WHERE category = 'crypto' ORDER BY volume DESC",
+            whales: "SELECT address, chain, token, balance_usd FROM crypto_whales WHERE balance_usd > 1000000000 ORDER BY balance_usd DESC",
+            insider: "SELECT ticker, insider_name, total_value FROM sec_insider WHERE transaction_type = 'Sale' ORDER BY total_value DESC"
+        };
+        
+        async function loadStats() {
+            try {
+                const resp = await fetch(API + '/stats');
+                const stats = await resp.json();
+                let total = 0;
+                for (const [table, count] of Object.entries(stats)) {
+                    const el = document.getElementById('rows-' + table);
+                    if (el) el.textContent = count;
+                    total += count;
+                }
+                document.getElementById('total-rows').textContent = total;
+            } catch (e) {
+                console.error('Failed to load stats:', e);
+            }
+        }
+        
+        function selectDataset(el) {
+            document.querySelectorAll('.dataset-card').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            selectedDataset = el.dataset.table;
+            document.getElementById('sql-input').value = examples[selectedDataset];
+        }
+        
+        function loadExample(type) {
+            document.getElementById('sql-input').value = examples[type] || examples[selectedDataset];
+        }
+        
+        function clearResults() {
+            document.getElementById('results-output').textContent = '// Cleared';
+            document.getElementById('status-value').textContent = '—';
+            document.getElementById('rows-value').textContent = '—';
+            document.getElementById('cost-value').textContent = '—';
+            document.getElementById('time-value').textContent = '—';
+            document.getElementById('payment-banner').classList.remove('show');
+        }
+        
+        function syntaxHighlight(json) {
+            if (typeof json !== 'string') {
+                json = JSON.stringify(json, null, 2);
+            }
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                let cls = 'json-number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) {
+                        cls = 'json-key';
+                    } else {
+                        cls = 'json-string';
+                    }
+                } else if (/true|false/.test(match)) {
+                    cls = 'json-boolean';
+                } else if (/null/.test(match)) {
+                    cls = 'json-null';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
+        
+        async function runQuery(withPayment) {
+            const sql = document.getElementById('sql-input').value;
+            const headers = { 'Content-Type': 'application/json' };
+            if (withPayment) {
+                headers['X-Payment'] = 'demo';
+            }
+            
+            const statusEl = document.getElementById('status-value');
+            const rowsEl = document.getElementById('rows-value');
+            const costEl = document.getElementById('cost-value');
+            const timeEl = document.getElementById('time-value');
+            const paymentBanner = document.getElementById('payment-banner');
+            const resultsEl = document.getElementById('results-output');
+            
+            statusEl.textContent = '...';
+            statusEl.className = 'meta-value';
+            
+            try {
+                const start = performance.now();
+                const resp = await fetch(API + '/query', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({ sql: sql })
+                });
+                const elapsed = performance.now() - start;
+                
+                const data = await resp.json();
+                
+                if (resp.status === 402) {
+                    statusEl.textContent = '402';
+                    statusEl.className = 'meta-value status-402';
+                    paymentBanner.classList.add('show');
+                    document.getElementById('pay-amount').textContent = data.x402?.description || '$0.01';
+                    document.getElementById('pay-address').textContent = 
+                        (data.x402?.accepts?.[0]?.payTo || '').slice(0, 6) + '...' + 
+                        (data.x402?.accepts?.[0]?.payTo || '').slice(-4);
+                    rowsEl.textContent = '—';
+                    costEl.textContent = '—';
+                    timeEl.textContent = elapsed.toFixed(0) + 'ms';
+                    resultsEl.innerHTML = syntaxHighlight(data);
+                } else {
+                    statusEl.textContent = '200';
+                    statusEl.className = 'meta-value status-200';
+                    paymentBanner.classList.remove('show');
+                    rowsEl.textContent = data.rows;
+                    costEl.textContent = '$' + (data.cost_cents / 100).toFixed(2);
+                    timeEl.textContent = (data.execution_time_ms || elapsed).toFixed(1) + 'ms';
+                    resultsEl.innerHTML = syntaxHighlight(data.data);
+                }
+            } catch (e) {
+                statusEl.textContent = 'Error';
+                statusEl.className = 'meta-value';
+                resultsEl.textContent = 'Error: ' + e.message;
+            }
+        }
+        
+        // Initialize
+        loadStats();
+    </script>
+</body>
+</html>
